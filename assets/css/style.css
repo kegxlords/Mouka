@@ -1904,3 +1904,16 @@ h1, h2, h3, h4, h5, h6, p, li { color: #000000 !important; }
 :is(.stat-value,.stat-label,.action-label,.section-header h3,.txn-title,.txn-date,.empty-state,.page-header h1,.page-header h2,.page-header p,.amount-btn,.form-label,.bank-row span,.progress-label span,.box-label,.loading-box,.msg-title,.msg-date,.msg-preview,.msg-detail,.menu-item-left,.menu-item-right,.stat-num,.stat-lbl,.welcome-text,.success-text,.back-btn) { color: #000000 !important; }
 :is(.section,.action-item,.card,.stat-card,.content-card,.auth-card,.support-card,.faq-item,.feature-card,.form-card,.summary-card) :is(.btn-primary,.btn-success,.rms-btn-primary,.submit-btn,.btn-danger) { color: #ffffff !important; }
 :is(.section,.action-item,.card,.stat-card,.content-card,.auth-card,.support-card,.faq-item,.feature-card,.form-card,.summary-card) :is(.btn-primary,.btn-success,.rms-btn-primary,.submit-btn,.btn-danger) :is(i,span,strong) { color: inherit !important; }
+
+/* Yellow-green canvas behind the white content surfaces. */
+html, body {
+  background: linear-gradient(135deg, #fff2a8 0%, #eef0a8 48%, #d1e8a7 100%) !important;
+  background-attachment: fixed !important;
+}
+body {
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(255, 213, 79, .24), transparent 30rem),
+    radial-gradient(circle at 90% 42%, rgba(77, 167, 83, .16), transparent 32rem),
+    linear-gradient(135deg, #fff2a8 0%, #eef0a8 48%, #d1e8a7 100%) !important;
+  background-attachment: fixed !important;
+}
