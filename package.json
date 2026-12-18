@@ -1,7 +1,7 @@
 {
-  "name": "rms-platform",
+  "name": "mouka-platform",
   "version": "1.0.0",
-  "description": "Royal Management System",
+  "description": "Mouka wealth platform",
   "type": "module",
   "main": "index.js",
   "scripts": {

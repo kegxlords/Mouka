@@ -30,7 +30,7 @@
 import supabaseAdmin from '../lib/supabase.js';
 import { verifyUser, verifyAdmin } from '../lib/auth.js';
 
-// RMS FIX: Replace missing Core function imports with direct implementations
+// Mouka FIX: Replace missing Core function imports with direct implementations
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_CHAT_IDS = (process.env.TELEGRAM_ADMIN_CHAT_IDS || '').split(',').map(s => s.trim());
 
@@ -108,7 +108,7 @@ async function telegramWebhook(req, res) {
         case '/pending': return await handlePending(chatId, res);
         case '/deposits': return await handleDeposits(chatId, res);
         case '/withdrawals': return await handleWithdrawals(chatId, res);
-        // RMS FIX: Removed /kyc command (KYC removed from RMS)
+        // Mouka FIX: Removed /kyc command (KYC removed from Mouka)
         case '/products': return await handleProducts(chatId, res);
         case '/lockproduct': return await handleLockProduct(chatId, text, res);
         case '/createproduct': return await handleCreateProduct(chatId, text, res);
@@ -122,7 +122,7 @@ async function telegramWebhook(req, res) {
         case '/demote': return await handleRoleChange(chatId, text, res, false);
         case '/maintenance': return await handleMaintenance(chatId, text, res);
         case '/setting': return await handleSetting(chatId, text, res);
-        // RMS FIX: Changed from /tiers to support both old and new naming
+        // Mouka FIX: Changed from /tiers to support both old and new naming
         case '/tiers': 
         case '/rmstiers': return await handleTiers(chatId, res);
         case '/tier': return await handleTierUpdate(chatId, text, res);
@@ -133,7 +133,7 @@ async function telegramWebhook(req, res) {
         case '/close': return await handleTicketClose(chatId, text, res);
         case '/notifications': return await handleNotifications(chatId, res);
         case '/broadcast': return await handleBroadcast(chatId, text, res);
-        // RMS FIX: Removed /purgeproofs command (withdrawal proofs removed from RMS)
+        // Mouka FIX: Removed /purgeproofs command (withdrawal proofs removed from Mouka)
         case '/giftcode': return await handleGiftCode(chatId, text, res);
         case '/help': return await handleHelp(chatId, res);
         default:
@@ -202,7 +202,7 @@ async function handleCallbackQuery(callbackQuery, res) {
 
   const [rawAction, id] = (callbackQuery.data || '').split(':');
   
-  // RMS FIX: Implement Core functions directly instead of importing
+  // Mouka FIX: Implement Core functions directly instead of importing
   const actions = {
     // FIXED: routes through the same atomic RPC the payment webhook uses.
     // Refuses (instead of silently double-crediting) if this deposit was
@@ -284,7 +284,7 @@ async function handleCallbackQuery(callbackQuery, res) {
       await supabaseAdmin.from('transactions').update({ status: 'rejected' }).eq('reference', `wd_${id}`);
       return { ok: true, message: 'Withdrawal rejected' };
     },
-    // RMS FIX: Removed approve_kyc and reject_kyc (KYC removed)
+    // Mouka FIX: Removed approve_kyc and reject_kyc (KYC removed)
   };
 
   const run = actions[rawAction];
@@ -307,11 +307,11 @@ async function handleCallbackQuery(callbackQuery, res) {
 
 function tgEscape(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-// RMS FIX: Removed updateKyc function (KYC removed)
+// Mouka FIX: Removed updateKyc function (KYC removed)
 
 async function handleKyc(chatId, res) {
-  // RMS FIX: KYC removed, show message instead
-  await sendToTelegram(chatId, '<b>KYC Feature:</b>\nKYC verification has been disabled in RMS.');
+  // Mouka FIX: KYC removed, show message instead
+  await sendToTelegram(chatId, '<b>KYC Feature:</b>\nKYC verification has been disabled in Mouka.');
   return res.status(200).end();
 }
 
@@ -484,7 +484,7 @@ async function handleSetting(chatId, text, res) {
 }
 
 async function handleTiers(chatId, res) { 
-  // RMS FIX: Try rms_tiers first, fallback to task_tiers for backwards compatibility
+  // Mouka FIX: Try rms_tiers first, fallback to task_tiers for backwards compatibility
   let {data,error} = await supabaseAdmin.from('rms_tiers').select('*').order('upgrade_cost', {ascending: true});
   if (error) {
     // Fallback to old task_tiers table
@@ -504,7 +504,7 @@ async function handleTierUpdate(chatId, text, res) {
     return res.status(200).end();
   } 
   const [id,price,tasks,pay]=parts; 
-  // RMS FIX: Try rms_tiers first, fallback to task_tiers
+  // Mouka FIX: Try rms_tiers first, fallback to task_tiers
   let {error}=await supabaseAdmin.from('rms_tiers').update({
     upgrade_cost:Number(price),
     daily_boxes:Number(tasks),
@@ -699,8 +699,8 @@ async function handleBroadcast(chatId, text, res) {
 }
 
 async function handlePurgeProofs(chatId, res) {
-  // RMS FIX: Withdrawal proofs removed, show message
-  await sendToTelegram(chatId, 'ℹ️ <b>Purge Proofs:</b>\nWithdrawal proof feature has been disabled in RMS.');
+  // Mouka FIX: Withdrawal proofs removed, show message
+  await sendToTelegram(chatId, 'ℹ️ <b>Purge Proofs:</b>\nWithdrawal proof feature has been disabled in Mouka.');
   res.status(200).end();
 }
 
@@ -726,7 +726,7 @@ async function handleGiftCode(chatId, text, res) {
   res.status(200).end();
 }
 
-// RMS FIX: Implement these Core functions directly
+// Mouka FIX: Implement these Core functions directly
 function generateRandomGiftCode() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let code = '';
@@ -775,7 +775,7 @@ async function handleHelp(chatId, res) {
 /giftcode &lt;amount&gt; [max_uses] [code] - Create a gift code
 /help - Show this help
 
-<b>Removed in RMS:</b>
+<b>Removed in Mouka:</b>
 /kyc - KYC verification disabled
 /purgeproofs - Withdrawal proofs disabled`;
   await sendToTelegram(chatId, msg);

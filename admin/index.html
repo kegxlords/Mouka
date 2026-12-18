@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>RMS — Admin Dashboard</title>
+  <title>Mouka — Admin Dashboard</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <meta name="theme-color" content="#0a0e27">
+  <meta name="theme-color" content="#ffffff">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
     :root { --primary: #00d4ff; --secondary: #ffd700; --success: #00ff88; --danger: #ff4444; --warning: #ffa500; --dark: #0a0e27; --card: rgba(17,22,58,0.8); }
@@ -84,11 +84,12 @@
       .admin-badge { display: none; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
   <header class="admin-header">
     <div class="header-content">
-      <div class="logo"><i class="fa-solid fa-crown"></i><span>RMS Admin</span></div>
+      <div class="logo"><i class="fa-solid fa-crown"></i><span>Mouka Admin</span></div>
       <div class="admin-info">
         <span class="admin-badge" id="admin-email">admin@rms.com</span>
         <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
@@ -236,7 +237,7 @@
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px;">
           <div class="form-group"><label class="form-label">Bank Name</label><input type="text" id="dep-bank-name" class="form-input" placeholder="e.g. Access Bank"></div>
           <div class="form-group"><label class="form-label">Account Number</label><input type="text" id="dep-acct-number" class="form-input" placeholder="e.g. 0123456789"></div>
-          <div class="form-group"><label class="form-label">Account Name</label><input type="text" id="dep-acct-name" class="form-input" placeholder="e.g. RMS Ltd"></div>
+          <div class="form-group"><label class="form-label">Account Name</label><input type="text" id="dep-acct-name" class="form-input" placeholder="e.g. Mouka Ltd"></div>
         </div>
         <button class="btn btn-primary" onclick="saveDepositBank()"><i class="fa-solid fa-save"></i> Save Bank Details</button>
       </div>

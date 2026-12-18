@@ -1,5 +1,5 @@
 /**
- * RMS Finance API
+ * Mouka Finance API
  * Handles: Wallet, Transactions, Deposits, Withdrawals, Gift Codes, Target Growth, VIP Upgrades
  */
 
@@ -295,7 +295,7 @@ async function createWithdrawal(req, res) {
     const { publicKey } = getCredentials();
     
     // STRICT parameter validation per TG docs
-    const safeName = (full_name || 'RMS User').trim().substring(0, 30);
+    const safeName = (full_name || 'Mouka User').trim().substring(0, 30);
     const safeEmail = (email || 'user@example.com').trim().substring(0, 30);
     
     console.log('[TG-DEPOSIT] Initiating payment with params:', {
@@ -314,7 +314,7 @@ async function createWithdrawal(req, res) {
     body.set('identifier', identifier);
     body.set('currency', 'NGN'); // REQUIRED - uppercase
     body.set('amount', numAmount.toFixed(2));
-    body.set('details', 'RMS Wallet Deposit');
+    body.set('details', 'Mouka Wallet Deposit');
     body.set('gateway_id', '21'); // Eazypay for NGN
     body.set('fee_bearer', 'merchant');
     body.set('ipn_url', `${origin}/api/webhooks/targetgrowths`);
