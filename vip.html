@@ -124,59 +124,22 @@
     const supabase = createClient('https://ofysznsajwxnjqaumwch.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9meXN6bnNhand4bmpxYXVtd2NoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyMzM4NDgsImV4cCI6MjEwMzgwOTg0OH0.XaHkP5WZ2nJVJXVdbG-D13rrD63g_09HxmJoZn7ZoWA');
     window.supabase = supabase;
 
-    const tierOrder = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7'];
+    const tierOrder = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'];
+    const withdrawalDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const comingSoonTiers = new Set(['M4', 'M5', 'M6', 'M7', 'M8']);
 
-    const tierBenefits = {
-      'M1': [
-        { text: '5 Daily Mystery Boxes', unlocked: true },
-        { text: 'Earn ₦612 Daily', unlocked: true },
-        { text: 'Total Return: ₦223,380', unlocked: true },
-        { text: 'Withdrawal Day: Monday', unlocked: true },
-        { text: 'Wealth Center access', unlocked: true }
-      ],
-      'M2': [
-        { text: '10 Daily Mystery Boxes', unlocked: true },
-        { text: 'Earn ₦1,326 Daily', unlocked: true },
-        { text: 'Total Return: ₦483,990', unlocked: true },
-        { text: 'Withdrawal Day: Monday', unlocked: true },
-        { text: 'Priority support', unlocked: true }
-      ],
-      'M3': [
-        { text: '15 Daily Mystery Boxes', unlocked: true },
-        { text: 'Earn ₦3,264 Daily', unlocked: true },
-        { text: 'Total Return: ₦1,191,360', unlocked: true },
-        { text: 'Withdrawal Day: Tuesday', unlocked: true },
-        { text: 'VIP support channel', unlocked: true }
-      ],
-      'M4': [
-        { text: '20 Daily Mystery Boxes', unlocked: true },
-        { text: 'Earn ₦7,140 Daily', unlocked: true },
-        { text: 'Total Return: ₦2,606,100', unlocked: true },
-        { text: 'Withdrawal Day: Tuesday', unlocked: true },
-        { text: 'Personal account manager', unlocked: true }
-      ],
-      'M5': [
-        { text: '25 Daily Mystery Boxes', unlocked: true },
-        { text: 'Earn ₦13,260 Daily', unlocked: true },
-        { text: 'Total Return: ₦4,839,900', unlocked: true },
-        { text: 'Withdrawal Day: Wednesday', unlocked: true },
-        { text: 'Dedicated VIP support', unlocked: true }
-      ],
-      'M6': [
-        { text: '30 Daily Mystery Boxes', unlocked: true },
-        { text: 'Earn ₦26,112 Daily', unlocked: true },
-        { text: 'Total Return: ₦9,530,880', unlocked: true },
-        { text: 'Withdrawal Day: Thursday', unlocked: true },
-        { text: 'VIP-only bonuses', unlocked: true }
-      ],
-      'M7': [
-        { text: '35 Daily Mystery Boxes', unlocked: true },
-        { text: 'Earn ₦51,204 Daily', unlocked: true },
-        { text: 'Total Return: ₦18,689,460', unlocked: true },
-        { text: 'Withdrawal Day: Friday', unlocked: true },
-        { text: 'Lifetime premium access', unlocked: true }
-      ]
-    };
+    function tierBenefits(tier) {
+      const day = withdrawalDays[Number(tier.withdrawal_day) || 0] || 'Monday';
+      const status = comingSoonTiers.has(tier.tier) ? 'Coming soon' : 'Available now';
+      return [
+        { text: `${tier.daily_boxes} Daily Tasks` },
+        { text: `Earn ₦${Number(tier.daily_earning).toLocaleString()} Daily` },
+        { text: `Cycle: ${tier.duration_days} days` },
+        { text: `Total Return: ₦${Number(tier.total_return).toLocaleString()}` },
+        { text: `Withdrawal Day: ${day}` },
+        { text: status }
+      ];
+    }
 
     async function loadVIPPage() {
       const { data: { user } } = await supabase.auth.getUser();
@@ -195,7 +158,7 @@
           document.getElementById('m0-notice').style.display = 'block';
           document.getElementById('current-benefits').textContent = 'Starter tier with limited access';
         } else {
-          document.getElementById('current-benefits').textContent = `${tierBenefits[displayTier]?.length || 0} premium benefits unlocked`;
+          document.getElementById('current-benefits').textContent = `${displayTier} plan active`;
         }
 
         const { data: tiers } = await supabase.from('rms_tiers').select('*').order('upgrade_cost', { ascending: true });
@@ -206,13 +169,16 @@
             const tierIndex = tierOrder.indexOf(tier.tier);
             const isCurrent = tier.tier === displayTier;
             const isPassed = tierIndex < currentTierIndex;
-            const benefits = tierBenefits[tier.tier] || [];
+            const benefits = tierBenefits(tier);
+            const isComingSoon = comingSoonTiers.has(tier.tier);
             
             let btnHtml = '';
             if (isCurrent) {
               btnHtml = `<button class="upgrade-btn current-tier" disabled><i class="fa-solid fa-check"></i> Current Tier</button>`;
             } else if (isPassed) {
               btnHtml = `<button class="upgrade-btn passed-tier" disabled><i class="fa-solid fa-check-circle"></i> Passed</button>`;
+            } else if (isComingSoon) {
+              btnHtml = `<button class="upgrade-btn passed-tier" disabled><i class="fa-solid fa-clock"></i> Coming Soon</button>`;
             } else {
               btnHtml = `<button class="upgrade-btn" onclick="upgradeToTier('${tier.tier}', ${tier.upgrade_cost})"><i class="fa-solid fa-crown"></i> Upgrade Now (₦${Number(tier.upgrade_cost).toLocaleString()})</button>`;
             }
@@ -226,7 +192,7 @@
                 <div class="tier-stats">
                   <div class="tier-stat">
                     <div class="tier-stat-val">${tier.daily_boxes}</div>
-                    <div class="tier-stat-lbl">Daily Boxes</div>
+                    <div class="tier-stat-lbl">Daily Tasks</div>
                   </div>
                   <div class="tier-stat">
                     <div class="tier-stat-val">${Number(tier.daily_earning).toLocaleString()}</div>

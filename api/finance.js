@@ -474,6 +474,9 @@ async function upgradeVip(req, res) {
     .single();
 
   const previousTier = currentProfile?.vip_level || 'newbie';
+  if (['M4', 'M5', 'M6', 'M7', 'M8'].includes(tier)) {
+    return res.status(400).json({ error: `${tier} is coming soon.` });
+  }
   const referrerId = currentProfile?.referred_by;
 
   const { data: wallet } = await supabaseAdmin
@@ -497,7 +500,7 @@ async function upgradeVip(req, res) {
     .update({ vip_level: tier })
     .eq('id', user.id);
 
-  const tierOrder = ['newbie', 'M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7'];
+  const tierOrder = ['newbie', 'M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'];
   const prevIndex = tierOrder.indexOf(previousTier);
   const newIndex = tierOrder.indexOf(tier);
 

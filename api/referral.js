@@ -48,8 +48,8 @@ async function getStats(req, res) {
     total_commission: 0
   };
 
-  const m2Tiers = ['M2', 'M3', 'M4', 'M5', 'M6', 'M7'];
-  const vipTiers = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7'];
+  const m2Tiers = ['M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'];
+  const vipTiers = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'];
 
   referrals.forEach(ref => {
     if (vipTiers.includes(ref.vip_level)) {
@@ -84,7 +84,7 @@ async function getStats(req, res) {
   return res.status(200).json(stats);
 }
 
-// Claim 10% commission when referral upgrades to VIP
+// Claim 12% commission when referral upgrades to VIP
 async function claimCommission(req, res) {
   const authHeader = req.headers.authorization;
   if (!authHeader) return res.status(401).json({ error: 'No authorization' });
@@ -97,15 +97,15 @@ async function claimCommission(req, res) {
 
   // VIP upgrade costs
   const vipCosts = {
-    'M1': 3000, 'M2': 10000, 'M3': 30000, 'M4': 50000,
-    'M5': 150000, 'M6': 300000, 'M7': 500000
+    'M1': 4000, 'M2': 9000, 'M3': 27000, 'M4': 60000,
+    'M5': 150000, 'M6': 225000, 'M7': 375000, 'M8': 500000
   };
 
   const cost = upgrade_cost || vipCosts[vip_tier];
   if (!cost) return res.status(400).json({ error: 'Invalid VIP tier or cost' });
 
-  // Calculate 10% commission
-  const commissionAmount = cost * 0.10;
+  // Calculate 12% commission
+  const commissionAmount = cost * 0.12;
 
   // Check if already claimed
   const { data: existing } = await supabaseAdmin
