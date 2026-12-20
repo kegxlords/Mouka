@@ -70,6 +70,21 @@
     .upgrade-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #555; color: #aaa; box-shadow: none; }
     .upgrade-btn.current-tier { background: linear-gradient(135deg, #00d26a, #00ff88); color: white; }
     .upgrade-btn.passed-tier { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); box-shadow: none; }
+    .upgrade-btn.coming-soon-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      position: relative; overflow: hidden; opacity: 1; cursor: default;
+      border: 1px solid rgba(244, 200, 74, 0.72);
+      background: linear-gradient(135deg, #17233a 0%, #0b1222 52%, #2b2110 100%);
+      color: #f7d774; box-shadow: 0 8px 24px rgba(14, 24, 47, 0.28), inset 0 1px 0 rgba(255,255,255,.12);
+      letter-spacing: .03em; text-transform: uppercase; font-size: .86rem;
+    }
+    .upgrade-btn.coming-soon-btn::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,.16) 48%, transparent 72%);
+      transform: translateX(-120%); animation: comingSoonShine 4s ease-in-out infinite;
+    }
+    .upgrade-btn.coming-soon-btn i, .upgrade-btn.coming-soon-btn span { position: relative; z-index: 1; }
+    @keyframes comingSoonShine { 0%, 55% { transform: translateX(-120%); } 75%, 100% { transform: translateX(120%); } }
     
     .m0-notice { background: linear-gradient(135deg, rgba(255,26,26,0.1), rgba(255,68,68,0.05)); border: 1px solid rgba(255,26,26,0.3); border-radius: 16px; padding: 20px; margin-bottom: 24px; }
     .m0-notice h3 { color: #ff4444; margin: 0 0 12px 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
@@ -178,7 +193,7 @@
             } else if (isPassed) {
               btnHtml = `<button class="upgrade-btn passed-tier" disabled><i class="fa-solid fa-check-circle"></i> Passed</button>`;
             } else if (isComingSoon) {
-              btnHtml = `<button class="upgrade-btn passed-tier" disabled><i class="fa-solid fa-clock"></i> Coming Soon</button>`;
+              btnHtml = `<button class="upgrade-btn coming-soon-btn" disabled><i class="fa-solid fa-crown"></i><span>Coming Soon</span></button>`;
             } else {
               btnHtml = `<button class="upgrade-btn" onclick="upgradeToTier('${tier.tier}', ${tier.upgrade_cost})"><i class="fa-solid fa-crown"></i> Upgrade Now (₦${Number(tier.upgrade_cost).toLocaleString()})</button>`;
             }
