@@ -57,10 +57,47 @@ async function register(req, res) {
     await supabaseAdmin.from('profiles').update(updates).eq('id', user.id);
   }
 
+  // Grant the registration welcome bonus exactly once and record it for auditability.
+  const welcomeReference = `welcome_bonus_${user.id}`;
+  const { data: existingWelcome } = await supabaseAdmin
+    .from('transactions')
+    .select('id')
+    .eq('reference', welcomeReference)
+    .limit(1)
+    .maybeSingle();
+
+  if (!existingWelcome) {
+    const welcomeAmount = 500;
+    const { data: wallet } = await supabaseAdmin
+      .from('wallets')
+      .select('balance')
+      .eq('user_id', user.id)
+      .limit(1)
+      .maybeSingle();
+
+    if (wallet) {
+      await supabaseAdmin.from('wallets').update({
+        balance: Number(wallet.balance || 0) + welcomeAmount,
+        updated_at: new Date().toISOString()
+      }).eq('user_id', user.id);
+    } else {
+      await supabaseAdmin.from('wallets').insert({ user_id: user.id, balance: welcomeAmount });
+    }
+
+    await supabaseAdmin.from('transactions').insert({
+      user_id: user.id,
+      type: 'bonus',
+      amount: welcomeAmount,
+      status: 'approved',
+      reference: welcomeReference,
+      description: 'Registration welcome bonus'
+    });
+  }
+
   // Notify admin via Telegram
   await sendTelegramMessage(`🆕 New registration: ${email} (${fullName || 'No name'})`);
 
-  return res.status(200).json({ user });
+  return res.status(200).json({ user, welcome_bonus: 500 });
 }
 
 async function login(req, res) {
@@ -75,16 +112,19 @@ async function login(req, res) {
   if (error) return res.status(401).json({ error: error.message });
 
   // Check if banned or frozen
-  const { data: profile } = await supabaseAdmin.from('profiles').select('is_banned, is_frozen, ban_reason').eq('id', user.id).single();
+  const { data: profile } = await supabaseAdmin.from('profiles').select('is_banned, is_frozen, ban_reason').eq('id', data.user.id).single();
 
-if (profile?.is_banned) {
-  return res.status(403).json({ error: `Account banned: ${profile.ban_reason || 'No reason provided'}` });
+  if (profile?.is_banned) {
+    return res.status(403).json({ error: `Account banned: ${profile.ban_reason || 'No reason provided'}` });
+  }
+
+  if (profile?.is_frozen) {
+    return res.status(403).json({ error: 'Account is frozen. Please contact support.' });
+  }
+
+  return res.status(200).json(data);
 }
 
-// ADD THIS LINE:
-if (profile?.is_frozen) {
-  return res.status(403).json({ error: 'Account is frozen. Please contact support.' });
-}
 async function logout(req, res) {
   // Logout is handled client-side by removing token; we just return success
   return res.status(200).json({ message: 'Logged out' });
