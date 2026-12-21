@@ -60,7 +60,7 @@
   <div class="withdraw-container">
     <div class="page-header">
       <h2>Withdraw Funds</h2>
-      <p>Instant payout via Target Growth</p>
+      <p>Manual withdrawal processing</p>
     </div>
     
     <div class="balance-card">
@@ -136,8 +136,8 @@
     </form>
     
     <div class="info-box">
-      <i class="fa-solid fa-shield-halved"></i>
-      Secured by Target Growth • Instant Payouts
+      <i class="fa-solid fa-user-shield"></i>
+      Secure manual processing by our admin team
     </div>
     
     <div class="rules-card">
@@ -207,7 +207,7 @@
         return;
       }
 
-      // Check eligibility (Server-side checks VIP level and daily limit)
+      // Check eligibility (server-side VIP and Lagos-time checks)
       const res = await fetch('/api/finance?action=getWithdrawalEligibility', { headers: { 'Authorization': `Bearer ${token}` } });
       const elig = await res.json();
       const alertBox = document.getElementById('eligibility-alert');
@@ -266,7 +266,7 @@
       const token = (await supabase.auth.getSession()).data.session.access_token;
       
       try {
-        const res = await fetch('/api/finance?action=initiateTargetGrowthWithdrawal', {
+        const res = await fetch('/api/finance?action=createManualWithdrawal', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({

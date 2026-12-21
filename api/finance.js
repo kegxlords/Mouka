@@ -1,6 +1,6 @@
 /**
  * Mouka Finance API
- * Handles: Wallet, Transactions, Deposits, Withdrawals, Gift Codes, Target Growth, VIP Upgrades
+ * Handles: Wallet, Transactions, Deposits, Manual Withdrawals, Gift Codes, Target Growth Deposits, VIP Upgrades
  */
 
 import supabaseAdmin from '../lib/supabase.js';
@@ -29,10 +29,10 @@ export default async function handler(req, res) {
       // --- MANUAL DEPOSIT/WITHDRAWAL ---
       case 'createDeposit': return await createDeposit(req, res);
       case 'createWithdrawal': return await createWithdrawal(req, res);
+      case 'createManualWithdrawal': return await createManualWithdrawal(req, res);
       
-      // --- TARGET GROWTH ---
+      // --- TARGET GROWTH DEPOSITS ---
       case 'initiateTargetGrowthDeposit': return await initiateTargetGrowthDeposit(req, res);
-      case 'initiateTargetGrowthWithdrawal': return await initiateTargetGrowthWithdrawal(req, res);
       
       // --- GIFT CODES ---
       case 'generateGiftCodes': return await generateGiftCodes(req, res);
@@ -378,7 +378,7 @@ async function createWithdrawal(req, res) {
 // ==========================================
 // MANUAL WITHDRAWAL REQUEST
 // ==========================================
-async function initiateTargetGrowthWithdrawal(req, res) {
+async function createManualWithdrawal(req, res) {
   const user = await verifyUser(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
 
