@@ -143,9 +143,8 @@
     <div class="rules-card">
       <h4><i class="fa-regular fa-clock"></i> Withdrawal Rules</h4>
       <div class="badges-container">
-        <div class="rule-badge"><i class="fa-solid fa-crown"></i> M1 - M7 Only</div>
-        <div class="rule-badge"><i class="fa-regular fa-clock"></i> Everyday 9am - 6pm WAT</div>
-        <div class="rule-badge"><i class="fa-solid fa-1"></i> Max 1 per day</div>
+        <div class="rule-badge"><i class="fa-solid fa-crown"></i> VIP1 - VIP8</div>
+        <div class="rule-badge"><i class="fa-regular fa-clock"></i> Everyday 8am - 6pm Lagos time</div>
       </div>
     </div>
   </div>
@@ -172,11 +171,11 @@
     function checkWithdrawalTime() {
       const now = new Date();
       const watTime = new Date(now.getTime() + (60 * 60 * 1000)); // WAT is UTC+1
-      const hour = watTime.getHours();
+      const hour = watTime.getUTCHours();
       
-      // Updated to 9am - 6pm everyday (no weekend restriction)
-      if (hour < 9 || hour >= 18) {
-        return { allowed: false, reason: 'Withdrawals are only available from 9:00 AM to 6:00 PM WAT' };
+      // Lagos is UTC+1 and withdrawals are available every day from 8am to 6pm.
+      if (hour < 8 || hour >= 18) {
+        return { allowed: false, reason: 'Withdrawals are available every day from 8:00 AM to 6:00 PM Lagos time' };
       }
       
       return { allowed: true };

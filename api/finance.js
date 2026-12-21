@@ -5,6 +5,12 @@
 
 import supabaseAdmin from '../lib/supabase.js';
 import { verifyUser } from '../lib/auth.js';
+
+function isLagosWithdrawalWindowOpen() {
+  const lagosTime = new Date(Date.now() + (60 * 60 * 1000));
+  const hour = lagosTime.getUTCHours();
+  return hour >= 8 && hour < 18;
+}
 import { initiatePayment, initiateTransfer, getCredentials } from '../lib/targetgrowths.js';
 
 export default async function handler(req, res) {
@@ -141,46 +147,21 @@ async function getWithdrawalEligibility(req, res) {
   const { data: profile } = await supabaseAdmin.from('profiles').select('vip_level').eq('id', user.id).single();
   const tier = profile?.vip_level || 'newbie';
   
-  // 1. Check VIP Status (Only M1 and above can withdraw)
+  // 1. Check VIP Status (all active VIP tiers can withdraw)
   if (tier === 'newbie' || tier === 'M0') {
     return res.status(200).json({ can_withdraw_now: false, tier, reason_blocked: 'Upgrade to M1 or higher to withdraw.' });
   }
 
-  // 2. Check Time (9 AM to 6 PM WAT - West Africa Time, UTC+1)
-  const now = new Date();
-  // WAT is UTC+1. We add 1 hour to the current UTC time to get WAT time.
-  const watTime = new Date(now.getTime() + (1 * 60 * 60 * 1000)); 
-  const watHour = watTime.getUTCHours();
-  
-  if (watHour < 9 || watHour >= 18) {
+  // 2. Check time (8 AM to 6 PM Lagos time, UTC+1), every day.
+  if (!isLagosWithdrawalWindowOpen()) {
     return res.status(200).json({ 
       can_withdraw_now: false, 
       tier, 
-      reason_blocked: 'Withdrawals are only available from 9:00 AM to 6:00 PM WAT.' 
+      reason_blocked: 'Withdrawals are available every day from 8:00 AM to 6:00 PM Lagos time.'
     });
   }
 
-  // 3. Check Daily Limit (1 withdrawal per day)
-  // Calculate the start of the current day in WAT (UTC+1)
-  const watNow = new Date(now.getTime() + (1 * 60 * 60 * 1000));
-  watNow.setUTCHours(0, 0, 0, 0);
-  const watStart = new Date(watNow.getTime() - (1 * 60 * 60 * 1000)); // Convert back to UTC for DB query
-
-  const { data: todayWithdrawals } = await supabaseAdmin
-    .from('withdrawals')
-    .select('id')
-    .eq('user_id', user.id)
-    .gte('created_at', watStart.toISOString());
-
-  if (todayWithdrawals && todayWithdrawals.length > 0) {
-    return res.status(200).json({ 
-      can_withdraw_now: false, 
-      tier, 
-      reason_blocked: 'You have already made a withdrawal today. Limit is 1 per day.' 
-    });
-  }
-
-  // If all checks pass
+  // If all checks pass, users may submit withdrawals during the window.
   return res.status(200).json({ can_withdraw_now: true, tier });
 }
 
@@ -225,6 +206,7 @@ async function createWithdrawal(req, res) {
   const tier = profile?.vip_level || 'newbie';
   
   if (tier === 'newbie' || tier === 'M0') return res.status(400).json({ error: 'Upgrade to M1 or higher to withdraw.' });
+  if (!isLagosWithdrawalWindowOpen()) return res.status(400).json({ error: 'Withdrawals are available every day from 8:00 AM to 6:00 PM Lagos time.' });
 
   const { data: wallet } = await supabaseAdmin.from('wallets').select('balance').eq('user_id', user.id).single();
   if (!wallet) return res.status(400).json({ error: 'Wallet not found.' });
