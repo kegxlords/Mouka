@@ -158,8 +158,8 @@
         </select>
       </div>
       <div class="card"><div class="table-container">
-        <table><thead><tr><th>User</th><th>Amount</th><th>Bank</th><th>Account</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody id="withdrawals-table"><tr><td colspan="6" class="loading"><i class="fa-solid fa-circle-notch fa-spin"></i></td></tr></tbody></table>
+        <table><thead><tr><th>User</th><th>Requested</th><th>Fee</th><th>Pay User</th><th>Bank</th><th>Account</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="withdrawals-table"><tr><td colspan="8" class="loading"><i class="fa-solid fa-circle-notch fa-spin"></i></td></tr></tbody></table>
       </div></div>
     </section>
 
@@ -244,7 +244,7 @@
 
       <div class="card">
         <h3 style="margin-bottom: 16px; color: var(--secondary); font-size: 1.1rem;"><i class="fa-solid fa-percent"></i> Withdrawal Fee</h3>
-        <div class="form-group" style="max-width: 300px;"><label class="form-label">Fee Percentage (%)</label><input type="number" id="withdrawal-fee" class="form-input" placeholder="e.g., 10 for 10%"></div>
+        <div class="form-group" style="max-width: 300px;"><label class="form-label">Fee Percentage (%)</label><input type="number" id="withdrawal-fee" class="form-input" placeholder="e.g., 12 for 12%" value="12" min="0" max="100" step="0.01"></div>
         <button class="btn btn-primary" onclick="saveWithdrawalFee()"><i class="fa-solid fa-save"></i> Save Fee</button>
       </div>
 
@@ -424,17 +424,19 @@
       const data = await res.json();
       const tbody = document.getElementById('withdrawals-table');
       if (!res.ok) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--danger);">${data.error || 'Failed to load withdrawals'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--danger);">${data.error || 'Failed to load withdrawals'}</td></tr>`;
         return;
       }
       if (!data.withdrawals || !data.withdrawals.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5);">No withdrawals found</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5);">No withdrawals found</td></tr>';
         return;
       }
       tbody.innerHTML = data.withdrawals.map(w => `
         <tr>
           <td><div style="font-weight:700;">${w.profiles?.full_name || 'User'}</div><div style="font-size:0.75rem;color:rgba(255,255,255,0.6);">${w.profiles?.email || ''}</div></td>
           <td style="font-weight:800;color:var(--warning);">₦${Number(w.amount || 0).toLocaleString()}</td>
+          <td style="color:var(--danger);">₦${Number(w.withdrawal_fee_amount || 0).toLocaleString()}<br><span style="font-size:0.72rem;color:rgba(255,255,255,0.55);">${Number(w.withdrawal_fee_percentage || 0)}%</span></td>
+          <td style="font-weight:800;color:var(--success);">₦${Number(w.payout_amount || 0).toLocaleString()}</td>
           <td>${w.bank_name || '-'}</td>
           <td>${w.account_number || '-'}<br><span style="font-size:0.72rem;color:rgba(255,255,255,0.55);">${w.account_name || ''}</span></td>
           <td><span class="status-badge ${w.status}">${w.status}</span></td>
@@ -676,7 +678,7 @@
         document.getElementById('link-telegram').value = data.settings.telegram_link || '';
         document.getElementById('link-whatsapp').value = data.settings.whatsapp_link || '';
         document.getElementById('link-support').value = data.settings.support_link || '';
-        document.getElementById('withdrawal-fee').value = data.settings.withdrawal_fee_percentage || '0';
+        document.getElementById('withdrawal-fee').value = data.settings.withdrawal_fee_percentage || '12';
         document.getElementById('dep-bank-name').value = data.settings.deposit_bank_name || '';
         document.getElementById('dep-acct-number').value = data.settings.deposit_account_number || '';
         document.getElementById('dep-acct-name').value = data.settings.deposit_account_name || '';

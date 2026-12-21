@@ -163,8 +163,23 @@ async function getWithdrawals(req, res) {
   const status = req.query.status || 'pending';
   let q = supabaseAdmin.from('withdrawals').select('*, profiles!user_id(full_name, email)').order('created_at', { ascending: false }).limit(100);
   if (status !== 'all') q = q.eq('status', status);
-  const { data } = await q;
-  return res.json({ ok: true, withdrawals: data || [] });
+  const [{ data }, { data: feeSetting }] = await Promise.all([
+    q,
+    supabaseAdmin.from('site_settings').select('value').eq('key', 'withdrawal_fee_percentage').limit(1).maybeSingle()
+  ]);
+  const configuredFee = Number(feeSetting?.value);
+  const feePercentage = Number.isFinite(configuredFee) && configuredFee >= 0 && configuredFee <= 100 ? configuredFee : 12;
+  const withdrawals = (data || []).map(withdrawal => {
+    const amount = Number(withdrawal.amount || 0);
+    const feeAmount = Math.round(amount * feePercentage) / 100;
+    return {
+      ...withdrawal,
+      withdrawal_fee_percentage: feePercentage,
+      withdrawal_fee_amount: feeAmount,
+      payout_amount: Math.round((amount - feeAmount) * 100) / 100
+    };
+  });
+  return res.json({ ok: true, withdrawals });
 }
 
 async function processWithdrawal(req, res) {
