@@ -140,18 +140,16 @@
     window.supabase = supabase;
 
     const tierOrder = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'];
-    const withdrawalDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const comingSoonTiers = new Set(['M4', 'M5', 'M6', 'M7', 'M8']);
 
     function tierBenefits(tier) {
-      const day = withdrawalDays[Number(tier.withdrawal_day) || 0] || 'Monday';
       const status = comingSoonTiers.has(tier.tier) ? 'Coming soon' : 'Available now';
       return [
         { text: `${tier.daily_boxes} Daily Tasks` },
         { text: `Earn ₦${Number(tier.daily_earning).toLocaleString()} Daily` },
         { text: `Cycle: ${tier.duration_days} days` },
         { text: `Total Return: ₦${Number(tier.total_return).toLocaleString()}` },
-        { text: `Withdrawal Day: ${day}` },
+        { text: 'Withdrawal Day: Everyday' },
         { text: status }
       ];
     }
