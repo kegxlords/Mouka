@@ -72,7 +72,7 @@
     
     <div class="section-title"><i class="fa-solid fa-naira-sign"></i> Select Amount</div>
     <div class="amount-grid" id="amount-grid">
-      <button class="amount-btn" data-amount="1800" onclick="selectAmount(1800)">₦1,800</button>
+      <button class="amount-btn" data-amount="800" onclick="selectAmount(800)">₦800</button>
       <button class="amount-btn" data-amount="3000" onclick="selectAmount(3000)">₦3,000</button>
       <button class="amount-btn" data-amount="8000" onclick="selectAmount(8000)">₦8,000</button>
       <button class="amount-btn" data-amount="16000" onclick="selectAmount(16000)">₦16,000</button>
@@ -157,8 +157,13 @@
     window.supabase = supabase;
 
     let selectedAmount = null;
+    const MIN_WITHDRAWAL = 800;
 
     window.selectAmount = (amount) => {
+      if (Number(amount) < MIN_WITHDRAWAL) {
+        showToast(`Minimum withdrawal is ₦${MIN_WITHDRAWAL.toLocaleString()}`, 'error');
+        return;
+      }
       selectedAmount = amount;
       document.querySelectorAll('.amount-btn').forEach(btn => {
         btn.classList.remove('active');
@@ -223,9 +228,9 @@
       const balance = wallet?.balance || 0;
       document.querySelectorAll('.amount-btn').forEach(btn => {
         const amount = Number(btn.dataset.amount);
-        if (amount > balance) {
+        if (amount < MIN_WITHDRAWAL || amount > balance) {
           btn.disabled = true;
-          btn.title = 'Insufficient balance';
+          btn.title = amount < MIN_WITHDRAWAL ? `Minimum withdrawal is ₦${MIN_WITHDRAWAL.toLocaleString()}` : 'Insufficient balance';
         }
       });
     }

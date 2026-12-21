@@ -202,6 +202,9 @@ async function createWithdrawal(req, res) {
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
 
   const { amount, bank_name, account_number, account_name } = req.body;
+  if (!Number.isFinite(Number(amount)) || Number(amount) < 800) {
+    return res.status(400).json({ error: 'Minimum withdrawal is ₦800.' });
+  }
   const { data: profile } = await supabaseAdmin.from('profiles').select('vip_level').eq('id', user.id).single();
   const tier = profile?.vip_level || 'newbie';
   
@@ -381,6 +384,9 @@ async function initiateTargetGrowthWithdrawal(req, res) {
 
   const { amount, bank_name, account_number, account_name } = req.body;
   const numAmount = Number(amount);
+  if (!Number.isFinite(numAmount) || numAmount < 800) {
+    return res.status(400).json({ error: 'Minimum withdrawal is ₦800.' });
+  }
 
   // Check VIP eligibility
   const { data: profile } = await supabaseAdmin.from('profiles').select('vip_level').eq('id', user.id).single();
