@@ -247,9 +247,12 @@ async function impersonateUser(req, res, adminUser) {
     return res.status(403).json({ error: 'Admin accounts cannot be impersonated' });
   }
 
+  const requestOrigin = req.headers.origin || `${req.headers['x-forwarded-proto'] || 'https'}://${req.headers['x-forwarded-host'] || req.headers.host}`;
+  const redirectTo = `${String(requestOrigin).replace(/\/$/, '')}/dashboard.html?mouka_impersonation=1`;
   const { data, error } = await supabaseAdmin.auth.admin.generateLink({
     type: 'magiclink',
-    email: target.email
+    email: target.email,
+    options: { redirectTo }
   });
 
   if (error || !data?.properties?.action_link) {

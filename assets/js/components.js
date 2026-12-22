@@ -10,6 +10,7 @@ async function loadComponents() {
     const headerRes = await fetch('/assets/html/header.html');
     const headerHTML = await headerRes.text();
     document.getElementById('header-container').innerHTML = headerHTML;
+    initImpersonationControl();
     initMobileMenu();
     syncHeaderHeight();
   } catch (err) { console.error('Header load failed', err); }
@@ -27,6 +28,26 @@ async function loadComponents() {
   // the visibility toggle silently no-op'd, and nothing ever retried it
   // once the footer did load, so the tab bar stayed stuck hidden.
   updateAuthUI();
+}
+
+function initImpersonationControl() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('mouka_impersonation') === '1') {
+    sessionStorage.setItem('mouka_impersonation', '1');
+    url.searchParams.delete('mouka_impersonation');
+    window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+  }
+
+  const button = document.getElementById('end-impersonation');
+  if (!button || sessionStorage.getItem('mouka_impersonation') !== '1') return;
+  button.classList.add('is-visible');
+  button.addEventListener('click', async () => {
+    if (!confirm('End this user session? You will be signed out and returned to the login page.')) return;
+    sessionStorage.removeItem('mouka_impersonation');
+    const supabase = await waitForSupabase();
+    if (supabase) await supabase.auth.signOut({ scope: 'local' });
+    window.location.href = '/login.html?impersonation_ended=1';
+  });
 }
 
 // ------------------------------------------------------------

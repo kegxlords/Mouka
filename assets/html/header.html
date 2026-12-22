@@ -8,10 +8,15 @@
       </div>
     </a>
     
-    <a href="/vip.html" id="vip-indicator" class="vip-indicator">
-      <i class="fa-solid fa-crown" style="margin-right: 6px;"></i>
-      <span id="vip-level-text">M0</span>
-    </a>
+    <div class="header-actions">
+      <button type="button" id="end-impersonation" class="end-impersonation" aria-label="End impersonation">
+        <i class="fa-solid fa-right-from-bracket"></i><span>End Impersonation</span>
+      </button>
+      <a href="/vip.html" id="vip-indicator" class="vip-indicator">
+        <i class="fa-solid fa-crown" style="margin-right: 6px;"></i>
+        <span id="vip-level-text">M0</span>
+      </a>
+    </div>
   </div>
 </header>
 
@@ -30,6 +35,10 @@
     transition: all 0.3s ease;
   }
   .vip-indicator:hover { transform: scale(1.05); }
+  .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+  .end-impersonation { display: none; align-items: center; gap: 6px; border: 0; border-radius: 20px; padding: 8px 12px; background: #dc2626; color: #fff; font: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .end-impersonation.is-visible { display: inline-flex; }
+  .end-impersonation:hover { background: #b91c1c; }
   .vip-indicator.m0 { background: linear-gradient(135deg, #95a5a6, #7f8c8d); }
   .vip-indicator.m1 { background: linear-gradient(135deg, #cd7f32, #a0522d); }
   .vip-indicator.m2 { background: linear-gradient(135deg, #c0c0c0, #a8a8a8); color: #0a0e27; }
@@ -38,4 +47,10 @@
   .vip-indicator.m5 { background: linear-gradient(135deg, #3498db, #2980b9); }
   .vip-indicator.m6 { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
   .vip-indicator.m7 { background: linear-gradient(135deg, #ff1a1a, #c0392b); }
+  @media (max-width: 520px) {
+    .header-actions { gap: 5px; }
+    .end-impersonation { padding: 8px 10px; }
+    .end-impersonation span { display: none; }
+    .vip-indicator { padding: 8px 11px; }
+  }
 </style>
