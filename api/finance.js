@@ -217,10 +217,20 @@ async function createWithdrawal(req, res) {
 
   const reference = `WD_${user.id.slice(0, 8)}_${Date.now()}`;
   const { data: wd, error: wdErr } = await supabaseAdmin.from('withdrawals').insert({
-    user_id: user.id, amount: Number(amount), net_amount: Number(amount), bank_name, account_number, account_name, status: 'pending', method: 'manual', provider: 'manual'
+    user_id: user.id, amount: Number(amount), net_amount: Number(amount), bank_name, account_number, account_name,
+    status: 'pending', method: 'manual', provider: 'manual', provider_status: 'balance_reserved'
   }).select().single();
   
   if (wdErr) return res.status(500).json({ error: wdErr.message });
+
+  const { error: walletError } = await supabaseAdmin.from('wallets').update({
+    balance: Number(wallet.balance) - Number(amount),
+    updated_at: new Date().toISOString()
+  }).eq('user_id', user.id);
+  if (walletError) {
+    await supabaseAdmin.from('withdrawals').delete().eq('id', wd.id);
+    return res.status(500).json({ error: 'Could not reserve the withdrawal amount.' });
+  }
 
   await supabaseAdmin.from('transactions').insert({
     user_id: user.id, type: 'withdrawal', amount: Number(amount), status: 'pending', reference: `wd_${wd.id}`, description: `Withdrawal to ${account_name}`
@@ -414,17 +424,21 @@ async function createManualWithdrawal(req, res) {
     status: 'pending', 
     method: 'manual', 
     provider: 'manual', 
-    provider_status: 'awaiting_admin_approval', 
+    provider_status: 'balance_reserved',
     created_at: new Date().toISOString()
   }).select().single();
 
   if (wdErr) return res.status(500).json({ error: wdErr.message });
 
   // Deduct balance immediately to prevent double-spending
-  await supabaseAdmin.from('wallets').update({ 
+  const { error: walletError } = await supabaseAdmin.from('wallets').update({
     balance: wallet.balance - numAmount, 
     updated_at: new Date().toISOString() 
   }).eq('user_id', user.id);
+  if (walletError) {
+    await supabaseAdmin.from('withdrawals').delete().eq('id', wd.id);
+    return res.status(500).json({ error: 'Could not reserve the withdrawal amount.' });
+  }
 
   // Record pending transaction
   await supabaseAdmin.from('transactions').insert({

@@ -190,17 +190,38 @@ async function processWithdrawal(req, res) {
   if (!w) return res.status(404).json({ error: 'Withdrawal not found' });
   if (w.status !== 'pending') return res.status(400).json({ error: 'Already processed' });
 
+  const balanceReserved = w.provider_status === 'balance_reserved' ||
+    w.provider_status === 'awaiting_admin_approval' ||
+    w.provider_response?.balance_deducted === true;
+
   if (act === 'reject') {
-    // Refund user balance
-    const { data: wallet } = await supabaseAdmin.from('wallets').select('balance').eq('user_id', w.user_id).single();
-    const newBalance = Number(wallet?.balance || 0) + Number(w.amount);
-    await supabaseAdmin.from('wallets').update({ balance: newBalance, updated_at: new Date().toISOString() }).eq('user_id', w.user_id);
+    // Refund only if the amount was reserved when the withdrawal was created.
+    if (balanceReserved) {
+      const { data: wallet } = await supabaseAdmin.from('wallets').select('balance').eq('user_id', w.user_id).single();
+      const newBalance = Number(wallet?.balance || 0) + Number(w.amount);
+      await supabaseAdmin.from('wallets').update({ balance: newBalance, updated_at: new Date().toISOString() }).eq('user_id', w.user_id);
+    }
     await supabaseAdmin.from('withdrawals').update({ status: 'rejected', note: note || 'Rejected by admin', processed_at: new Date().toISOString() }).eq('id', w.id);
     await supabaseAdmin.from('transactions').update({ status: 'rejected' }).eq('reference', `wd_${w.id}`);
     return res.json({ ok: true, action: 'rejected' });
   }
 
   if (act === 'approve') {
+    // Legacy requests may not have reserved the balance. Deduct those once now.
+    if (!balanceReserved) {
+      const { data: wallet, error: walletReadError } = await supabaseAdmin.from('wallets').select('balance').eq('user_id', w.user_id).single();
+      if (walletReadError || !wallet || Number(wallet.balance) < Number(w.amount)) {
+        return res.status(400).json({ error: 'Insufficient user balance to approve this withdrawal.' });
+      }
+      const { data: updatedWallet, error: walletError } = await supabaseAdmin.from('wallets').update({
+        balance: Number(wallet.balance) - Number(w.amount),
+        updated_at: new Date().toISOString()
+      }).eq('user_id', w.user_id).gte('balance', Number(w.amount)).select('balance');
+      if (walletError) return res.status(500).json({ error: 'Could not deduct the withdrawal amount.' });
+      if (!updatedWallet?.length) return res.status(400).json({ error: 'The user balance changed. Refresh and try again.' });
+      await supabaseAdmin.from('withdrawals').update({ provider_status: 'balance_reserved' }).eq('id', w.id);
+    }
+
     // Manual approval - admin pays from their own bank
     await supabaseAdmin.from('withdrawals').update({
       status: 'approved',
