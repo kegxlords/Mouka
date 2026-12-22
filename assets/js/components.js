@@ -42,11 +42,27 @@ function initImpersonationControl() {
   if (!button || localStorage.getItem('mouka_impersonation') !== '1') return;
   button.classList.add('is-visible');
   button.addEventListener('click', async () => {
-    if (!confirm('End this user session? You will be signed out and returned to the login page.')) return;
+    if (!confirm('End impersonation and return to the admin dashboard?')) return;
     localStorage.removeItem('mouka_impersonation');
     const supabase = await waitForSupabase();
-    if (supabase) await supabase.auth.signOut({ scope: 'local' });
-    window.location.href = '/login.html?impersonation_ended=1';
+    const backup = localStorage.getItem('mouka_admin_session_backup');
+    let restored = false;
+    if (supabase && backup) {
+      try {
+        const adminSession = JSON.parse(backup);
+        const { error } = await supabase.auth.setSession(adminSession);
+        restored = !error;
+      } catch (error) {
+        console.error('[AUTH] Failed to restore admin session:', error);
+      }
+    }
+    localStorage.removeItem('mouka_admin_session_backup');
+    if (restored) {
+      window.location.href = '/admin/';
+    } else {
+      if (supabase) await supabase.auth.signOut({ scope: 'local' });
+      window.location.href = '/login.html?impersonation_ended=1';
+    }
   });
 }
 

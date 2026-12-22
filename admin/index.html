@@ -521,8 +521,11 @@
 
     window.impersonateUser = async (userId = currentUserId, email = document.getElementById('m-email').textContent) => {
       if (!userId) return alert('Select a user first');
-      if (!confirm(`Open a user session for ${email}? This creates a temporary sign-in link and opens it in a new tab.`)) return;
+      if (!confirm(`Open a user session for ${email}? This creates a temporary sign-in link and opens it in a new tab. You can return to the admin dashboard with End Impersonation.`)) return;
 
+      const { data: { session: adminSession } } = await supabase.auth.getSession();
+      if (!adminSession) return alert('Your admin session has expired. Please sign in again.');
+      localStorage.setItem('mouka_admin_session_backup', JSON.stringify(adminSession));
       localStorage.setItem('mouka_impersonation', '1');
       const impersonationTab = window.open('about:blank', '_blank');
       try {
@@ -534,6 +537,7 @@
         const data = await res.json();
         if (!res.ok || !data.action_link) {
           localStorage.removeItem('mouka_impersonation');
+          localStorage.removeItem('mouka_admin_session_backup');
           if (impersonationTab) impersonationTab.close();
           return alert(data.error || 'Could not create an impersonation session');
         }
@@ -542,6 +546,7 @@
         showToast('User session opened in a new tab.', 'success');
       } catch (error) {
         localStorage.removeItem('mouka_impersonation');
+        localStorage.removeItem('mouka_admin_session_backup');
         if (impersonationTab) impersonationTab.close();
         console.error('[ADMIN] Impersonation failed:', error);
         alert('Could not create an impersonation session');
