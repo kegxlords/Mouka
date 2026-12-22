@@ -377,6 +377,7 @@ async function loadComponent(id, url) {
     
     // If header was loaded, update VIP badge
     if (id === 'header-container') {
+      initImpersonationControl();
       setTimeout(updateHeaderVipBadge, 500);
     }
     
