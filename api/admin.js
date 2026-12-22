@@ -19,6 +19,7 @@ export default async function handler(req, res) {
       case 'get-withdrawals': return await getWithdrawals(req, res);
       case 'process-withdrawal': return await processWithdrawal(req, res);
       case 'get-users': return await getUsers(req, res);
+      case 'impersonate-user': return await impersonateUser(req, res, user);
       case 'update-user': return await updateUser(req, res);
       case 'adjust-balance': return await adjustBalance(req, res);
       case 'save-setting': return await saveSetting(req, res);
@@ -225,6 +226,49 @@ async function getUsers(req, res) {
   if (search) q = q.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
   const { data } = await q;
   return res.json({ ok: true, users: data || [] });
+}
+
+async function impersonateUser(req, res, adminUser) {
+  const { user_id } = req.body || {};
+  if (!user_id || typeof user_id !== 'string') {
+    return res.status(400).json({ error: 'A valid user ID is required' });
+  }
+
+  const { data: target, error: targetError } = await supabaseAdmin
+    .from('profiles')
+    .select('id, email, full_name, is_admin')
+    .eq('id', user_id)
+    .single();
+
+  if (targetError || !target?.email) {
+    return res.status(404).json({ error: 'User account not found' });
+  }
+  if (target.is_admin) {
+    return res.status(403).json({ error: 'Admin accounts cannot be impersonated' });
+  }
+
+  const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+    type: 'magiclink',
+    email: target.email
+  });
+
+  if (error || !data?.properties?.action_link) {
+    console.error('[ADMIN] Impersonation link generation failed:', error);
+    return res.status(500).json({ error: 'Could not create an impersonation session' });
+  }
+
+  console.info('[ADMIN] User impersonation link generated', {
+    admin_id: adminUser.id,
+    target_user_id: target.id,
+    target_email: target.email,
+    created_at: new Date().toISOString()
+  });
+
+  return res.json({
+    ok: true,
+    action_link: data.properties.action_link,
+    user: { id: target.id, email: target.email, full_name: target.full_name }
+  });
 }
 
 async function updateUser(req, res) {

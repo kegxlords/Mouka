@@ -55,6 +55,7 @@
     .btn { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 0.8rem; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .btn-primary { background: var(--primary); color: var(--dark); }
     .btn-success { background: var(--success); color: var(--dark); }
+    .btn-warning { background: var(--warning); color: var(--dark); }
     .btn-danger { background: var(--danger); color: white; }
     .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
     .btn:hover { transform: translateY(-1px); opacity: 0.9; }
@@ -283,6 +284,8 @@
         <input type="text" id="m-reason" class="form-input" placeholder="Reason (e.g., Bonus)" style="margin-top:8px;">
       </div>
       <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveUserUpdates()"><i class="fa-solid fa-save"></i> Save Changes</button>
+      <button class="btn btn-warning" style="width:100%; justify-content:center; margin-top:10px;" onclick="impersonateUser()"><i class="fa-solid fa-right-to-bracket"></i> Login as This User</button>
+      <p style="margin-top:8px; font-size:0.75rem; color:rgba(255,255,255,0.55);">Opens a separate tab using a temporary sign-in link. Do not share the link.</p>
     </div>
   </div>
 
@@ -514,6 +517,32 @@
       });
       if (res.ok) { showToast('User updated!', 'success'); closeModal('user-modal'); loadUsers(); }
       else alert((await res.json()).error);
+    };
+
+    window.impersonateUser = async (userId = currentUserId, email = document.getElementById('m-email').textContent) => {
+      if (!userId) return alert('Select a user first');
+      if (!confirm(`Open a user session for ${email}? This creates a temporary sign-in link and opens it in a new tab.`)) return;
+
+      const impersonationTab = window.open('about:blank', '_blank');
+      try {
+        const res = await fetch('/api/admin?action=impersonate-user', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${await getToken()}` },
+          body: JSON.stringify({ user_id: userId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.action_link) {
+          if (impersonationTab) impersonationTab.close();
+          return alert(data.error || 'Could not create an impersonation session');
+        }
+        if (impersonationTab) impersonationTab.location.href = data.action_link;
+        else window.open(data.action_link, '_blank');
+        showToast('User session opened in a new tab.', 'success');
+      } catch (error) {
+        if (impersonationTab) impersonationTab.close();
+        console.error('[ADMIN] Impersonation failed:', error);
+        alert('Could not create an impersonation session');
+      }
     };
 
     window.adjustBalance = async (type) => {
