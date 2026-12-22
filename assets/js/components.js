@@ -33,17 +33,17 @@ async function loadComponents() {
 function initImpersonationControl() {
   const url = new URL(window.location.href);
   if (url.searchParams.get('mouka_impersonation') === '1') {
-    sessionStorage.setItem('mouka_impersonation', '1');
+    localStorage.setItem('mouka_impersonation', '1');
     url.searchParams.delete('mouka_impersonation');
     window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
   }
 
   const button = document.getElementById('end-impersonation');
-  if (!button || sessionStorage.getItem('mouka_impersonation') !== '1') return;
+  if (!button || localStorage.getItem('mouka_impersonation') !== '1') return;
   button.classList.add('is-visible');
   button.addEventListener('click', async () => {
     if (!confirm('End this user session? You will be signed out and returned to the login page.')) return;
-    sessionStorage.removeItem('mouka_impersonation');
+    localStorage.removeItem('mouka_impersonation');
     const supabase = await waitForSupabase();
     if (supabase) await supabase.auth.signOut({ scope: 'local' });
     window.location.href = '/login.html?impersonation_ended=1';

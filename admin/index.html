@@ -523,6 +523,7 @@
       if (!userId) return alert('Select a user first');
       if (!confirm(`Open a user session for ${email}? This creates a temporary sign-in link and opens it in a new tab.`)) return;
 
+      localStorage.setItem('mouka_impersonation', '1');
       const impersonationTab = window.open('about:blank', '_blank');
       try {
         const res = await fetch('/api/admin?action=impersonate-user', {
@@ -532,6 +533,7 @@
         });
         const data = await res.json();
         if (!res.ok || !data.action_link) {
+          localStorage.removeItem('mouka_impersonation');
           if (impersonationTab) impersonationTab.close();
           return alert(data.error || 'Could not create an impersonation session');
         }
@@ -539,6 +541,7 @@
         else window.open(data.action_link, '_blank');
         showToast('User session opened in a new tab.', 'success');
       } catch (error) {
+        localStorage.removeItem('mouka_impersonation');
         if (impersonationTab) impersonationTab.close();
         console.error('[ADMIN] Impersonation failed:', error);
         alert('Could not create an impersonation session');
