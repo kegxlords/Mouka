@@ -269,20 +269,64 @@ async function handleCallbackQuery(callbackQuery, res) {
       return { ok: true, message: 'Deposit rejected' };
     },
     approve_withdrawal: async () => {
-      const { error } = await supabaseAdmin.from('withdrawals').update({ status: 'approved', updated_at: new Date() }).eq('id', id);
+      // FIXED 2026-12-23: mirror api/admin.js processWithdrawal. Previously
+      // this only flipped status to 'approved' and never deducted the
+      // wallet (and the DB trigger on transactions then credited it back),
+      // so Telegram-approved withdrawals were free money.
+      const { data: w } = await supabaseAdmin.from('withdrawals').select('*').eq('id', id).single();
+      if (!w) return { ok: false, error: 'Withdrawal not found' };
+      if (w.status !== 'pending') return { ok: false, error: `Already processed (status: ${w.status}) — no action taken` };
+
+      const balanceReserved = w.provider_status === 'balance_reserved' ||
+        w.provider_status === 'awaiting_admin_approval' ||
+        w.provider_response?.balance_deducted === true;
+
+      // Legacy requests may not have reserved the balance. Deduct once now.
+      if (!balanceReserved) {
+        const { data: wallet, error: walletReadError } = await supabaseAdmin.from('wallets').select('balance').eq('user_id', w.user_id).single();
+        if (walletReadError || !wallet || Number(wallet.balance) < Number(w.amount)) {
+          return { ok: false, error: 'Insufficient user balance to approve this withdrawal.' };
+        }
+        const { data: updatedWallet, error: walletError } = await supabaseAdmin.from('wallets').update({
+          balance: Number(wallet.balance) - Number(w.amount),
+          updated_at: new Date().toISOString()
+        }).eq('user_id', w.user_id).gte('balance', Number(w.amount)).select('balance');
+        if (walletError) return { ok: false, error: 'Could not deduct the withdrawal amount.' };
+        if (!updatedWallet?.length) return { ok: false, error: 'The user balance changed. Refresh and try again.' };
+        await supabaseAdmin.from('withdrawals').update({ provider_status: 'balance_reserved' }).eq('id', w.id);
+      }
+
+      const { error } = await supabaseAdmin.from('withdrawals').update({ status: 'approved', note: 'Approved via Telegram - manual payment', processed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id);
       if (error) return { ok: false, error: error.message };
-      
-      // Update transaction
+
+      // Update transaction (DB trigger now only credits type='deposit', so
+      // flipping a withdrawal to approved no longer refunds the wallet).
       await supabaseAdmin.from('transactions').update({ status: 'approved' }).eq('reference', `wd_${id}`);
-      return { ok: true, message: 'Withdrawal approved' };
+      return { ok: true, message: 'Withdrawal approved. Process payment manually.' };
     },
     reject_withdrawal: async () => {
-      const { error } = await supabaseAdmin.from('withdrawals').update({ status: 'rejected', updated_at: new Date() }).eq('id', id);
+      // FIXED 2026-12-23: mirror api/admin.js reject path — refund only if
+      // the amount was reserved at creation, and guard against re-processing.
+      const { data: w } = await supabaseAdmin.from('withdrawals').select('*').eq('id', id).single();
+      if (!w) return { ok: false, error: 'Withdrawal not found' };
+      if (w.status !== 'pending') return { ok: false, error: `Already processed (status: ${w.status}) — no action taken` };
+
+      const balanceReserved = w.provider_status === 'balance_reserved' ||
+        w.provider_status === 'awaiting_admin_approval' ||
+        w.provider_response?.balance_deducted === true;
+
+      if (balanceReserved) {
+        const { data: wallet } = await supabaseAdmin.from('wallets').select('balance').eq('user_id', w.user_id).single();
+        const newBalance = Number(wallet?.balance || 0) + Number(w.amount);
+        await supabaseAdmin.from('wallets').update({ balance: newBalance, updated_at: new Date().toISOString() }).eq('user_id', w.user_id);
+      }
+
+      const { error } = await supabaseAdmin.from('withdrawals').update({ status: 'rejected', note: 'Rejected via Telegram', processed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id);
       if (error) return { ok: false, error: error.message };
-      
+
       // Update transaction
       await supabaseAdmin.from('transactions').update({ status: 'rejected' }).eq('reference', `wd_${id}`);
-      return { ok: true, message: 'Withdrawal rejected' };
+      return { ok: true, message: 'Withdrawal rejected & refunded.' };
     },
     // Mouka FIX: Removed approve_kyc and reject_kyc (KYC removed)
   };
